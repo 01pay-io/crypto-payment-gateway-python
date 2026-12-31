@@ -17,7 +17,7 @@ import urllib.request
 from typing import Any, Dict, List, Mapping, Optional
 
 __all__ = ["OnePay", "OnePayError", "verify_webhook"]
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 
 _KEY_RE = re.compile(r"^(?:01p|cg)_(live|test)_[A-Za-z0-9_-]{40}$")
 _ID_RE = re.compile(r"^(?:(?:inv|chk|po|pay|wl)_[A-Za-z0-9]{6,40}|c[a-z0-9]{20,30})$")
@@ -74,7 +74,7 @@ class OnePay:
                         coins: Optional[List[str]] = None, success_url: Optional[str] = None,
                         cancel_url: Optional[str] = None, callback_url: Optional[str] = None) -> Dict[str, Any]:
         return self._call("POST", "/v1/checkouts", _clean({
-            "order_id": order_id, "amount_usd": amount_usd, "description": description, "coins": coins,
+            "order_id": order_id, "amount_usd": float(amount_usd), "description": description, "coins": coins,
             "success_url": success_url, "cancel_url": cancel_url, "callback_url": callback_url}))
 
     def get_checkout(self, checkout_id: str) -> Dict[str, Any]:
@@ -101,7 +101,7 @@ class OnePay:
                        description: Optional[str] = None, success_url: Optional[str] = None,
                        callback_url: Optional[str] = None) -> Dict[str, Any]:
         return self._call("POST", "/v1/invoices", _clean({
-            "order_id": order_id, "amount_usd": amount_usd, "network": network, "coin": coin,
+            "order_id": order_id, "amount_usd": float(amount_usd), "network": network, "coin": coin,
             "description": description, "success_url": success_url, "callback_url": callback_url}))
 
     def get_invoice(self, invoice_id: str) -> Dict[str, Any]:
