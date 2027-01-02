@@ -48,6 +48,14 @@ def _clean(d: Dict[str, Any]) -> Dict[str, Any]:
     return {k: v for k, v in d.items() if v is not None}
 
 
+def _price(usd: Any, amount: Any, currency: Optional[str]) -> Dict[str, Any]:
+    if amount is None and currency is None and usd is not None:
+        return {"amount_usd": float(usd)}
+    if usd is not None or amount is None or not currency:
+        raise OnePayError("Send amount_usd, or price_amount with price_currency.")
+    return {"price_amount": float(amount), "price_currency": str(currency).strip().upper()}
+
+
 class OnePay:
     """client = OnePay("01p_live_…", base_url="https://app.01pay.io")"""
 
@@ -69,12 +77,18 @@ class OnePay:
     def coins(self) -> List[Dict[str, Any]]:
         return self._call("GET", "/v1/coins")["items"]
 
+    def currencies(self) -> List[Dict[str, Any]]:
+        """The currencies a price may be in now, and the dollars for one unit of each."""
+        return self._call("GET", "/v1/currencies")["items"]
+
     # ── hosted checkout: send the buyer to pay_url ──
-    def create_checkout(self, order_id: str, amount_usd: float, description: Optional[str] = None,
+    def create_checkout(self, order_id: str, amount_usd: Optional[float] = None, description: Optional[str] = None,
                         coins: Optional[List[str]] = None, success_url: Optional[str] = None,
-                        cancel_url: Optional[str] = None, callback_url: Optional[str] = None) -> Dict[str, Any]:
+                        cancel_url: Optional[str] = None, callback_url: Optional[str] = None, *,
+                        price_amount: Optional[float] = None, price_currency: Optional[str] = None) -> Dict[str, Any]:
+        """Dollars (amount_usd), or a price in another currency (price_amount and price_currency)."""
         return self._call("POST", "/v1/checkouts", _clean({
-            "order_id": order_id, "amount_usd": float(amount_usd), "description": description, "coins": coins,
+            "order_id": order_id, **_price(amount_usd, price_amount, price_currency), "description": description, "coins": coins,
             "success_url": success_url, "cancel_url": cancel_url, "callback_url": callback_url}))
 
     def get_checkout(self, checkout_id: str) -> Dict[str, Any]:
@@ -97,11 +111,15 @@ class OnePay:
         return self._call("GET", "/v1/static-wallets/deposits?" + q)["items"]
 
     # ── invoices (H2H with the coin chosen up front) ──
-    def create_invoice(self, order_id: str, amount_usd: float, network: str, coin: str,
+    def create_invoice(self, order_id: str, amount_usd: Optional[float] = None, network: str = "", coin: str = "",
                        description: Optional[str] = None, success_url: Optional[str] = None,
-                       callback_url: Optional[str] = None) -> Dict[str, Any]:
+                       callback_url: Optional[str] = None, *,
+                       price_amount: Optional[float] = None, price_currency: Optional[str] = None) -> Dict[str, Any]:
+        """Dollars (amount_usd), or a price in another currency (price_amount and price_currency)."""
+        if not network or not coin:
+            raise OnePayError("network and coin are required.")
         return self._call("POST", "/v1/invoices", _clean({
-            "order_id": order_id, "amount_usd": float(amount_usd), "network": network, "coin": coin,
+            "order_id": order_id, **_price(amount_usd, price_amount, price_currency), "network": network, "coin": coin,
             "description": description, "success_url": success_url, "callback_url": callback_url}))
 
     def get_invoice(self, invoice_id: str) -> Dict[str, Any]:

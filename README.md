@@ -26,6 +26,16 @@ checkout = pay.create_checkout("A-1001", 49.90, success_url="https://shop.exampl
 # send the buyer to checkout["pay_url"]
 ```
 
+## Prices in another currency
+
+If your prices are not in dollars, send them as they are. 01Pay converts the price at the current rate when the order is opened, and the buyer sees your price and the exact amount in the coin.
+
+```python
+checkout = pay.create_checkout("A-1002", price_amount=1000, price_currency="CZK")
+```
+
+When the order is paid, compare `price_amount` and `price_currency` of the payment with your order. `currencies()` lists the currencies available now.
+
 ## Handle the webhook (Flask)
 
 ```python
@@ -86,6 +96,7 @@ You get the same signed webhook as for a real payment. Before you launch, replac
 | Read a checkout | `get_checkout()` | `GET /v1/checkouts/:id` |
 | Pick a coin on your own page | `pick_coin()` | `POST /v1/checkouts/:id/coin` |
 | Coins, networks and minimums | `coins()` | `GET /v1/coins` |
+| Currencies a price may be in | `currencies()` | `GET /v1/currencies` |
 | Invoice in a chosen coin (H2H) | `create_invoice()` | `POST /v1/invoices` |
 | Read an invoice | `get_invoice()` | `GET /v1/invoices/:id` |
 | Find invoices | `list_invoices()` | `GET /v1/invoices` |
